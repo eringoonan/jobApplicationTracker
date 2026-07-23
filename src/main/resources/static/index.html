@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Application Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    nav {
+      background: #1e293b;
+      padding: 1rem 2rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+    }
+
+    nav h1 { font-size: 1.1rem; color: #94a3b8; margin-right: auto; }
+
+    nav button {
+      background: none;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    nav button.active, nav button:hover {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: white;
+    }
+
+    .page { display: none; padding: 2rem; max-width: 1100px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    h2 { font-size: 1.3rem; margin-bottom: 1.5rem; color: #f1f5f9; }
+
+    /* Dashboard cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .card .label { font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem; }
+    .card .value { font-size: 2rem; font-weight: 700; color: #3b82f6; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: #1e293b;
+      color: #94a3b8;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 1px solid #334155;
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #1e293b;
+      vertical-align: middle;
+    }
+
+    tr:hover td { background: #1e293b; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #334155;
+      color: #cbd5e1;
+    }
+
+    .badge.OFFER { background: #14532d; color: #86efac; }
+    .badge.INTERVIEW { background: #1e3a5f; color: #93c5fd; }
+    .badge.REJECTED { background: #4c1d1d; color: #fca5a5; }
+    .badge.IN_PROCESS { background: #3b2f00; color: #fde68a; }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 1rem;
+      justify-content: flex-end;
+    }
+
+    .pagination button {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .pagination button:disabled { opacity: 0.4; cursor: default; }
+    .pagination button:hover:not(:disabled) { background: #3b82f6; border-color: #3b82f6; color: white; }
+    .pagination span { color: #94a3b8; font-size: 0.85rem; }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.3rem; }
+
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
+    .required-star { color: #f87171; }
+
+    .btn {
+      padding: 0.5rem 1.25rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .btn-primary { background: #3b82f6; color: white; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-danger { background: #ef4444; color: white; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-secondary { background: #334155; color: #cbd5e1; }
+    .btn-secondary:hover { background: #475569; }
+
+    .row-actions { display: flex; gap: 0.5rem; }
+
+    .toolbar {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .toolbar select, .toolbar input {
+      width: auto;
+      min-width: 160px;
+    }
+
+    .msg {
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .msg.success { background: #14532d; color: #86efac; }
+    .msg.error   { background: #4c1d1d; color: #fca5a5; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal h3 { margin-bottom: 1.25rem; }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      margin-top: 1.25rem;
+    }
+
+    .notes-cell {
+      max-width: 200px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>🗂 Job Tracker</h1>
+  <button class="active" onclick="showPage('dashboard')">Dashboard</button>
+  <button onclick="showPage('applications')">Applications</button>
+  <button onclick="showPage('add')">+ Add New</button>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+  <h2>Dashboard</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="label">Total Applications</div>
+      <div class="value" id="dash-total">—</div>
+    </div>
+    <div class="card">
+      <div class="label">Interview Rate</div>
+      <div class="value" id="dash-interview">—</div>
+    </div>
+    <div class="card">
+      <div class="label">Rejection Rate</div>
+      <div class="value" id="dash-rejection">—</div>
+    </div>
+    <div class="card">
+      <div class="label">Offer Rate</div>
+      <div class="value" id="dash-offer">—</div>
+    </div>
+  </div>
+
+  <h2>Recent Applications</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th><th>Role</th><th>Date Applied</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="dash-recent"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- APPLICATIONS LIST -->
+<div id="page-applications" class="page">
+  <h2>All Applications</h2>
+  <div class="toolbar">
+    <select id="filter-status" onchange="applyFilter()">
+      <option value="">All Statuses</option>
+      <option>IN_PROCESS</option>
+      <option>VIDEO_INTERVIEW</option>
+      <option>ASSESSMENT</option>
+      <option>ASSESSMENT_COMPLETE</option>
+      <option>INTERVIEW</option>
+      <option>REJECTED</option>
+      <option>NO_ANSWER</option>
+      <option>OFFER</option>
+    </select>
+    <select id="sort-by" onchange="loadApplications()">
+      <option value="createdAt">Sort: Date Added</option>
+      <option value="dateApplied">Sort: Date Applied</option>
+      <option value="company">Sort: Company</option>
+      <option value="role">Sort: Role</option>
+    </select>
+    <select id="page-size" onchange="loadApplications()">
+      <option value="10">10 per page</option>
+      <option value="25">25 per page</option>
+      <option value="50">50 per page</option>
+    </select>
+  </div>
+
+  <div id="app-msg"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th><th>Role</th><th>Location</th>
+          <th>Date Applied</th><th>Salary</th><th>Status</th><th>Notes</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="app-table"></tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <button id="btn-prev" onclick="changePage(-1)">← Prev</button>
+    <span id="page-info"></span>
+    <button id="btn-next" onclick="changePage(1)">Next →</button>
+  </div>
+</div>
+
+<!-- ADD NEW -->
+<div id="page-add" class="page">
+  <h2>Add Application</h2>
+  <div id="add-msg"></div>
+  <div class="form-grid">
+    <div>
+      <label>Company <span class="required-star">*</span></label>
+      <input id="add-company" type="text" placeholder="e.g. Google">
+    </div>
+    <div>
+      <label>Role <span class="required-star">*</span></label>
+      <input id="add-role" type="text" placeholder="e.g. Software Engineer">
+    </div>
+    <div>
+      <label>Date Applied <span class="required-star">*</span></label>
+      <input id="add-date" type="date">
+    </div>
+    <div>
+      <label>Status <span class="required-star">*</span></label>
+      <select id="add-status">
+        <option>IN_PROCESS</option>
+        <option>VIDEO_INTERVIEW</option>
+        <option>ASSESSMENT</option>
+        <option>ASSESSMENT_COMPLETE</option>
+        <option>INTERVIEW</option>
+        <option>REJECTED</option>
+        <option>NO_ANSWER</option>
+        <option>OFFER</option>
+      </select>
+    </div>
+    <div>
+      <label>Location</label>
+      <input id="add-location" type="text" placeholder="e.g. London">
+    </div>
+    <div>
+      <label>Salary</label>
+      <input id="add-salary" type="text" placeholder="e.g. £35,000">
+    </div>
+    <div class="full">
+      <label>Application Link</label>
+      <input id="add-link" type="url" placeholder="https://...">
+    </div>
+    <div class="full">
+      <label>Notes</label>
+      <textarea id="add-notes" placeholder="Any notes..."></textarea>
+    </div>
+  </div>
+  <button class="btn btn-primary" onclick="submitAdd()">Save Application</button>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal">
+    <h3>Edit Application</h3>
+    <input type="hidden" id="edit-id">
+    <div class="form-grid">
+      <div>
+        <label>Company <span class="required-star">*</span></label>
+        <input id="edit-company" type="text">
+      </div>
+      <div>
+        <label>Role <span class="required-star">*</span></label>
+        <input id="edit-role" type="text">
+      </div>
+      <div>
+        <label>Date Applied</label>
+        <input id="edit-date" type="date">
+      </div>
+      <div>
+        <label>Status</label>
+        <select id="edit-status">
+          <option>IN_PROCESS</option>
+          <option>VIDEO_INTERVIEW</option>
+          <option>ASSESSMENT</option>
+          <option>ASSESSMENT_COMPLETE</option>
+          <option>INTERVIEW</option>
+          <option>REJECTED</option>
+          <option>NO_ANSWER</option>
+          <option>OFFER</option>
+        </select>
+      </div>
+      <div>
+        <label>Location</label>
+        <input id="edit-location" type="text">
+      </div>
+      <div>
+        <label>Salary</label>
+        <input id="edit-salary" type="text">
+      </div>
+      <div class="full">
+        <label>Application Link</label>
+        <input id="edit-link" type="url">
+      </div>
+      <div class="full">
+        <label>Notes</label>
+        <textarea id="edit-notes"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

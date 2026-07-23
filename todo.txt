@@ -1,0 +1,4 @@
+static endpoints
+    - job insights, applications in a month, etc
+pagination
+sorting (a-z, etc)
